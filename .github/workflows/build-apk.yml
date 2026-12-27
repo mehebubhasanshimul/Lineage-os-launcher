@@ -1,0 +1,39 @@
+name: Build APK and AAB
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.7'
+      - name: Restore stable signing key from secret
+        env:
+          STABLE_KEYSTORE_B64: ${{ secrets.STABLE_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$STABLE_KEYSTORE_B64" ]; then
+            echo "::error::Add STABLE_KEYSTORE_B64 in repo Settings > Secrets and variables > Actions"
+            exit 1
+          fi
+          printf '%s' "$STABLE_KEYSTORE_B64" > android/app/debug.keystore.b64
+      - name: Build APK and AAB
+        working-directory: android
+        run: gradle assembleDebug bundleRelease --no-daemon
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER=$(grep -o "versionName '[^']*'" android/app/build.gradle | head -1 | cut -d"'" -f2)
+          cp android/app/build/outputs/apk/debug/app-debug.apk app-debug.apk
+          cp android/app/build/outputs/bundle/release/app-release.aab app-release.aab
+          gh release create "v$VER" app-debug.apk app-release.aab --title "Lineage OS Launcher v$VER" --notes "Horror Face Lock launcher with Dynamic Island, Desktop Mode, Linux Mode and built-in themed apps (original design, not a ROM, not official LineageOS). Developer: MEHEBUB HASAN SHIMUL - CYBER TEAM HELP" || gh release upload "v$VER" app-debug.apk app-release.aab --clobber
