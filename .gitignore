@@ -1,0 +1,13 @@
+*.apk
+*.aab
+*.idsig
+*.keystore
+*.jks
+debug.keystore.b64
+android/app/debug.keystore.b64
+android/app/build/
+android/build/
+.gradle/
+screenshot-*.png
+play-store/*.png
+play-store/screenshots/
