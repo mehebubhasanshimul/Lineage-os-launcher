@@ -1,0 +1,4 @@
+<resources>
+ <string name="app_name">Lineage OS Launcher</string>
+ <string name="accessibility_desc">Lineage OS Launcher gestures: swipe down opens notifications, double-tap locks screen. Only runs when you enable it. No content is read or sent.</string>
+</resources>
