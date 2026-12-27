@@ -17,15 +17,18 @@ jobs:
       - uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: '8.7'
-      - name: Restore stable signing key from secret
+      - name: Restore stable signing key (secret optional, repo key fallback)
         env:
           STABLE_KEYSTORE_B64: ${{ secrets.STABLE_KEYSTORE_B64 }}
         run: |
-          if [ -z "$STABLE_KEYSTORE_B64" ]; then
-            echo "::error::Add STABLE_KEYSTORE_B64 in repo Settings > Secrets and variables > Actions"
+          if [ -n "$STABLE_KEYSTORE_B64" ]; then
+            printf '%s' "$STABLE_KEYSTORE_B64" > android/app/debug.keystore.b64
+          elif [ -s android/app/debug.keystore.b64 ]; then
+            echo "No secret set - using repo stable key file"
+          else
+            echo "::error::No signing key available"
             exit 1
           fi
-          printf '%s' "$STABLE_KEYSTORE_B64" > android/app/debug.keystore.b64
       - name: Build APK and AAB
         working-directory: android
         run: gradle assembleDebug bundleRelease --no-daemon
